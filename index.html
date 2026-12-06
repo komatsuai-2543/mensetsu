@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>面接練習</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --card: #ffffff; --ink: #1f2937; --sub: #6b7280; --line: #e5e7eb;
+    --main: #1d4ed8; --main-soft: #e0e8fb; --ok: #15803d; --ok-soft: #dcfce7;
+    --warn: #b45309; --warn-soft: #fef3c7; --ng: #b91c1c; --ng-soft: #fee2e2; --rec: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; line-height: 1.7; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  .who { font-size: 14px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  label { display: block; font-weight: bold; font-size: 14px; margin: 12px 0 4px; }
+  select, textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-family: inherit; }
+  textarea { min-height: 140px; resize: vertical; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: normal; margin-top: 14px; }
+  .check input { width: 20px; height: 20px; }
+  button { font-size: 16px; font-family: inherit; border: none; border-radius: 12px; padding: 12px 18px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  .primary { background: var(--main); color: #fff; font-weight: bold; }
+  .ghost { background: var(--main-soft); color: var(--main); }
+  .rec { background: var(--rec); color: #fff; font-weight: bold; min-width: 170px; }
+  .rec.on { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .75; } }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .progress { font-size: 13px; color: var(--sub); }
+  .question { font-size: 21px; font-weight: bold; margin: 6px 0 4px; }
+  .timer { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: bold; }
+  .meter { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; flex: 1; min-width: 120px; }
+  .meter > div { height: 100%; width: 0; background: var(--ok); transition: width .08s; }
+  .hint { font-size: 13px; color: var(--sub); margin-top: 6px; }
+  .note { font-size: 14px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); margin-top: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .tile { border-radius: 12px; padding: 10px 12px; border: 1px solid var(--line); }
+  .tile .t { font-size: 13px; color: var(--sub); }
+  .tile .v { font-size: 18px; font-weight: bold; }
+  .tile .m { font-size: 13px; }
+  .good { background: var(--ok-soft); border-color: #bbf7d0; } .good .v { color: var(--ok); }
+  .mid { background: var(--warn-soft); border-color: #fde68a; } .mid .v { color: var(--warn); }
+  .bad { background: var(--ng-soft); border-color: #fecaca; } .bad .v { color: var(--ng); }
+  h2 { font-size: 17px; margin: 18px 0 8px; }
+  ul.fb { list-style: none; padding: 0; margin: 0; }
+  ul.fb li { padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; background: var(--bg); }
+  ul.fb li .k { font-size: 12px; font-weight: bold; color: var(--sub); }
+  ul.fb li.okline { background: var(--ok-soft); }
+  .mark { background: #fde68a; border-radius: 3px; padding: 0 2px; }
+  .answer { white-space: pre-wrap; background: var(--bg); padding: 10px 12px; border-radius: 10px; font-size: 15px; }
+  .hidden { display: none !important; }
+  .center { text-align: center; }
+  @media (max-width: 480px) { .question { font-size: 19px; } button { width: 100%; } .rec { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>面接練習</h1>
+    <div class="who" id="who">読み込み中…</div>
+  </header>
+
+  <!-- 1. 受験の設定 -->
+  <section id="vSetup" class="card hidden">
+    <div>受ける高校と試験を選んでください。過去の先輩たちが聞かれた質問から出題します。</div>
+    <label for="selSchool">高校</label>
+    <select id="selSchool"></select>
+    <label for="selKubun">受験区分</label>
+    <select id="selKubun"></select>
+    <label for="selKei">面接の形</label>
+    <select id="selKei">
+      <option value="どちらでも">どちらでも</option>
+      <option value="個人">個人面接</option>
+      <option value="集団">集団面接</option>
+    </select>
+    <label class="check"><input type="checkbox" id="chkFixed" checked> 定番の4問（志望理由・高校で頑張りたいこと・中学校で頑張ったこと・自己PR）から始める</label>
+    <div class="row"><button class="primary" id="btnStart">練習をはじめる</button></div>
+    <div id="envNote" class="note hidden"></div>
+  </section>
+
+  <!-- 2. 質問に答える -->
+  <section id="vAsk" class="card hidden">
+    <div class="progress" id="progress"></div>
+    <div class="question" id="qText"></div>
+    <div class="row">
+      <button class="ghost" id="btnSpeak">🔊 質問を読み上げる</button>
+    </div>
+    <div class="row">
+      <button class="rec" id="btnRec">● 答えはじめる</button>
+      <span class="timer" id="timer">0:00</span>
+      <div class="meter" title="声の大きさ"><div id="meterBar"></div></div>
+    </div>
+    <div class="hint" id="recHint">ボタンを押してから話し、終わったらもう一度押してください。</div>
+    <label for="txtAnswer">話した内容（聞き取りの間違いは直してかまいません）</label>
+    <textarea id="txtAnswer" placeholder="ここに話した内容が文字で出ます。マイクが使えないときは、答えを書いて「判定する」を押してください。"></textarea>
+    <div class="row">
+      <button class="primary" id="btnJudge" disabled>判定する</button>
+      <button class="ghost" id="btnSkip">この質問をとばす</button>
+    </div>
+  </section>
+
+  <!-- 3. 結果 -->
+  <section id="vResult" class="card hidden">
+    <div class="progress" id="rProgress"></div>
+    <div class="question" id="rQuestion"></div>
+    <div class="grid" id="tiles"></div>
+    <h2>言葉づかい</h2>
+    <ul class="fb" id="fbWording"></ul>
+    <h2>内容</h2>
+    <ul class="fb" id="fbContent"></ul>
+    <h2>あなたの答え</h2>
+    <div class="answer" id="rAnswer"></div>
+    <div class="hint" id="saveState"></div>
+    <div class="row">
+      <button class="ghost" id="btnRetry">もう一度答える</button>
+      <button class="primary" id="btnNext">次の質問へ</button>
+    </div>
+  </section>
+
+  <!-- 4. おわり -->
+  <section id="vDone" class="card hidden center">
+    <div class="question">おつかれさまでした！</div>
+    <div id="doneText"></div>
+    <div class="row" style="justify-content:center">
+      <button class="primary" id="btnAgain">別の質問で練習する</button>
+    </div>
+  </section>
+
+  <section id="vError" class="card hidden"></section>
+</div>
+
+<script>
+/* ================================================================== */
+/* ANALYZE-START  判定ロジック（ブラウザだけで動く）                     */
+/* ================================================================== */
+
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/** 話した内容を「ひと区切り」ごとに分ける（音声認識の区切り・改行・句点） */
+function splitChunks(text) {
+  return String(text).split(/\n|。|？|\?|！|!/).map(function (s) { return s.trim(); }).filter(Boolean);
+}
+
+function countChars(text) {
+  return String(text).replace(/[\s、。，．,.!?！？「」『』（）()…・ー-]/g, '').length;
+}
+
+/**
+ * 判定のまとめ
+ * input = { text, seconds, volumeDb, question }
+ * cfg   = { limits, keigo:[...], content:[...] }
+ */
+function analyzeAnswer(input, cfg) {
+  var L = cfg.limits;
+  var text = String(input.text || '').trim();
+  var chunks = splitChunks(text);
+  var joined = chunks.join('\n');
+  var chars = countChars(text);
+  var res = { tiles: [], wording: [], content: [], chars: chars, cpm: 0 };
+
+  // --- 話す速さ ---
+  if (input.seconds > 3 && chars > 0) {
+    var cpm = Math.round(chars / input.seconds * 60);
+    res.cpm = cpm;
+    if (cpm < L.cpmSlow) res.tiles.push(tile('話す速さ', 'ゆっくりめ', 'mid', cpm + '文字/分。間があきすぎていないか確認しましょう。'));
+    else if (cpm > L.cpmFast) res.tiles.push(tile('話す速さ', '速すぎ', 'bad', cpm + '文字/分。一文ずつ区切って、少しゆっくり話しましょう。'));
+    else res.tiles.push(tile('話す速さ', 'ちょうどよい', 'good', cpm + '文字/分'));
+  } else {
+    res.tiles.push(tile('話す速さ', '―', '', '録音したときに測ります'));
+  }
+
+  // --- 回答時間 ---
+  if (input.seconds > 0) {
+    var sec = Math.round(input.seconds);
+    if (sec < L.secShort) res.tiles.push(tile('回答時間', '短め', 'mid', sec + '秒。理由や具体例を足してみましょう。'));
+    else if (sec > L.secLong) res.tiles.push(tile('回答時間', '長め', 'mid', sec + '秒。要点をしぼってみましょう。'));
+    else res.tiles.push(tile('回答時間', 'ちょうどよい', 'good', sec + '秒'));
+  }
+
+  // --- 声の大きさ ---
+  if (typeof input.volumeDb === 'number' && isFinite(input.volumeDb)) {
+    var db = Math.round(input.volumeDb);
+    if (db < L.dbQuiet) res.tiles.push(tile('声の大きさ', '小さめ', 'mid', '目安 ' + db + 'dB。面接官に届くように、もう少し大きく。'));
+    else res.tiles.push(tile('声の大きさ', 'よく出ている', 'good', '目安 ' + db + 'dB'));
+  }
+
+  // --- 言葉づかい（ルール表） ---
+  var wordingCount = 0;
+  (cfg.keigo || []).forEach(function (r) {
+    var re;
+    try { re = new RegExp(r.isRegex ? r.pattern : escapeRe(r.pattern), 'gm'); } catch (e) { return; }
+    var found = joined.match(re) || [];
+    if (found.length > r.allowed) {
+      wordingCount += found.length;
+      res.wording.push({ kind: r.kind, word: uniq(found).slice(0, 3).join('、'), count: found.length, advice: r.advice });
+    }
+  });
+
+  // --- 文の終わり（です・ます） ---
+  var plainEnd = /(だ|だった|した|する|ある|いる|ない|思う|思った|たい|よ|ね|かな|じゃん|けど)$/;
+  var politeEnd = /(です|ます|でした|ました|ません|ませんでした|ください|でしょう|でしょうか)$/;
+  var plain = chunks.filter(function (c) { return c.length >= 6 && !politeEnd.test(c) && plainEnd.test(c); });
+  if (plain.length) {
+    wordingCount += plain.length;
+    res.wording.push({ kind: '文の終わり', word: plain.slice(0, 2).map(tail).join(' ／ '), count: plain.length,
+      advice: '文の終わりは「〜です」「〜ます」「〜と思います」にしましょう。' });
+  }
+
+  // --- 一文の長さ ---
+  var longOnes = chunks.filter(function (c) { return countChars(c) > L.sentenceMax; });
+  if (longOnes.length) {
+    res.wording.push({ kind: '一文の長さ', word: longOnes.length + 'か所', count: longOnes.length,
+      advice: '「〜で、〜して、〜ので」と続けず、一文を短く区切りましょう。' });
+  }
+  res.wordingCount = wordingCount;
+
+  var wv = wordingCount === 0 ? ['よい', 'good', '気になる言い方はありませんでした'] :
+           wordingCount <= 2 ? ['もう少し', 'mid', wordingCount + 'か所'] : ['見直そう', 'bad', wordingCount + 'か所'];
+  res.tiles.push(tile('言葉づかい', wv[0], wv[1], wv[2]));
+
+  // --- 内容（質問ごとのルール） ---
+  var q = String(input.question || '');
+  (cfg.content || []).forEach(function (r) {
+    var re;
+    try { re = new RegExp(r.target); } catch (e) { return; }
+    if (!re.test(q)) return;
+    var where = r.where === 'first' ? (chunks[0] || '') : text;
+    var ok = r.words.some(function (w) { return where.indexOf(w) >= 0; });
+    res.content.push({ label: r.label, ok: ok, advice: r.advice });
+  });
+
+  // --- 内容（どの質問にも共通：具体性） ---
+  if (chars >= 30) {
+    var concrete = /([0-9０-９]+|[一二三四五六七八九十百]+)\s*(年|回|人|位|か月|ヶ月|カ月|日|時間|分|点|個|冊|件|週|種類|秒)/.test(text) ||
+                   /例えば|たとえば|実際に|具体的に/.test(text);
+    res.content.push({ label: '具体性', ok: concrete,
+      advice: '「例えば」「実際に」や、数字（〇年間・〇回・〇位など）を入れると、話が具体的になります。' });
+  }
+  if (chars > 0 && chars < 30) {
+    res.content.push({ label: '答えの量', ok: false, advice: '答えが短めです。理由や具体的なエピソードを一つ足してみましょう。' });
+  }
+
+  var okN = res.content.filter(function (c) { return c.ok; }).length;
+  var allN = res.content.length;
+  res.contentScore = okN + '/' + allN;
+  if (allN) {
+    var rate = okN / allN;
+    res.tiles.push(tile('内容', rate >= 0.8 ? 'よい' : rate >= 0.5 ? 'もう少し' : '見直そう',
+      rate >= 0.8 ? 'good' : rate >= 0.5 ? 'mid' : 'bad', okN + '/' + allN + ' の観点が入っています'));
+  }
+
+  res.summary = res.tiles.map(function (t) { return t.title + ':' + t.value; }).join(' / ');
+  return res;
+
+  function tile(title, value, cls, memo) { return { title: title, value: value, cls: cls, memo: memo }; }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function tail(s) { return s.length > 18 ? '…' + s.slice(-18) : s; }
+}
+
+/** 出題する質問のリストを作る */
+function buildQuestionList(all, sel, fixed, randomCount, useFixed) {
+  function matchKubun(q) { return sel.kubun === 'すべて' || q.kubun === 'すべて' || q.kubun === sel.kubun; }
+  function matchKei(q) { return sel.kei === 'どちらでも' || q.kei === '両方' || q.kei === sel.kei; }
+  var schoolOnly = sel.school === '共通';
+  var pick = [];
+  var tiers = [
+    all.filter(function (q) { return q.school === sel.school && matchKubun(q) && matchKei(q); }),
+    all.filter(function (q) { return q.school === sel.school; }),
+    all.filter(function (q) { return q.school === '共通'; }),
+    all
+  ];
+  if (schoolOnly) tiers = [tiers[2]];
+  var used = {};
+  (useFixed ? fixed : []).forEach(function (f) { used[f] = true; });
+  tiers.forEach(function (list) {
+    shuffle(list.slice()).forEach(function (q) {
+      if (pick.length >= randomCount || used[q.q]) return;
+      used[q.q] = true;
+      pick.push(q.q);
+    });
+  });
+  return (useFixed ? fixed.slice() : []).concat(pick);
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+}
+/* ANALYZE-END */
+
+/* ================================================================== */
+/* 画面の動き                                                           */
+/* ================================================================== */
+
+var $ = function (id) { return document.getElementById(id); };
+/* ▼▼▼ ここに Apps Script のウェブアプリのURL（…/exec で終わるもの）を貼る ▼▼▼ */
+var API_URL = 'https://script.google.com/macros/s/AKfycbzPUrCB8aB9UU3ktljKT7Ui5BqklYeaLCIhZmVDGC8Y3IARSjdOcJZjQw49ix13dGheHw/exec';
+/* ▲▲▲ ここまで ▲▲▲ */
+
+var STUDENT_ID = (new URLSearchParams(location.search).get('id') || '').trim();
+var DATA = null;
+var sel = {}, list = [], idx = 0, answered = 0, last = null;
+
+function show(id) {
+  ['vSetup', 'vAsk', 'vResult', 'vDone', 'vError'].forEach(function (v) { $(v).classList.toggle('hidden', v !== id); });
+  window.scrollTo(0, 0);
+}
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function showError(msg) {
+  $('vError').textContent = msg;
+  show('vError');
+}
+
+/** Apps Script から質問・ルールを受け取る */
+function apiGet(params) {
+  var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  return fetch(API_URL + '?' + q).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+
+/** Apps Script に記録を送る（text/plain にすると余計な事前確認なしで送れる） */
+function apiPost(body) {
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+
+if (!/^https:\/\/script\.google\.com\//.test(API_URL)) {
+  showError('設定がまだです。index.html の API_URL に、Apps Script のウェブアプリのURL（…/exec）を貼ってください。');
+} else {
+  apiGet({ api: 'init', id: STUDENT_ID })
+    .then(function (d) {
+      if (d && d.error) throw new Error(d.error);
+      init(d);
+    })
+    .catch(function (e) {
+      showError('読み込みに失敗しました。時間をおいて開き直してください。（' + e.message + '）');
+    });
+}
+
+function init(d) {
+  DATA = d;
+  if (d.student) $('who').textContent = d.student.klass + ' ' + d.student.number + '番 ' + d.student.name + ' さん';
+  else if (d.idGiven) $('who').textContent = 'IDが見つかりません（記録は保存されません）';
+  else $('who').textContent = 'ゲスト（記録は保存されません）';
+
+  // 高校の選択肢
+  var schools = [];
+  d.questions.forEach(function (q) { if (q.school !== '共通' && schools.indexOf(q.school) < 0) schools.push(q.school); });
+  var ss = $('selSchool');
+  ss.appendChild(new Option('（高校を選ばず、よく聞かれる質問で練習）', '共通'));
+  schools.forEach(function (s) { ss.appendChild(new Option(s, s)); });
+  ss.addEventListener('change', fillKubun);
+  fillKubun();
+
+  // 使える機能の確認
+  var notes = [];
+  if (!SR) notes.push('このブラウザは音声の文字起こしに対応していません。Chromeで開くか、答えを文字で入力して練習してください。');
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) notes.push('このブラウザでは声の大きさを測れません。');
+  if (notes.length) { $('envNote').textContent = notes.join(' '); $('envNote').classList.remove('hidden'); }
+  show('vSetup');
+}
+
+function fillKubun() {
+  var school = $('selSchool').value;
+  var ks = [];
+  DATA.questions.forEach(function (q) {
+    if (q.school === school && q.kubun !== 'すべて' && ks.indexOf(q.kubun) < 0) ks.push(q.kubun);
+  });
+  var sk = $('selKubun');
+  sk.innerHTML = '';
+  sk.appendChild(new Option('すべて', 'すべて'));
+  ks.forEach(function (k) { sk.appendChild(new Option(k, k)); });
+  sk.disabled = school === '共通';
+}
+
+$('btnStart').addEventListener('click', function () {
+  sel = { school: $('selSchool').value, kubun: $('selKubun').value, kei: $('selKei').value };
+  list = buildQuestionList(DATA.questions, sel, DATA.fixed, DATA.randomCount, $('chkFixed').checked);
+  idx = 0; answered = 0;
+  if (!list.length) { alert('出題できる質問がありません。先生に伝えてください。'); return; }
+  askCurrent();
+});
+
+function askCurrent() {
+  stopRecording(true);
+  $('progress').textContent = (idx + 1) + ' / ' + list.length + ' 問目';
+  $('qText').textContent = list[idx];
+  $('txtAnswer').value = '';
+  $('timer').textContent = '0:00';
+  $('meterBar').style.width = '0';
+  $('btnJudge').disabled = true;
+  rec.seconds = 0; rec.voicedDb = [];
+  show('vAsk');
+}
+
+$('txtAnswer').addEventListener('input', function () { $('btnJudge').disabled = recording || !this.value.trim(); });
+$('btnSkip').addEventListener('click', nextQuestion);
+$('btnNext').addEventListener('click', nextQuestion);
+$('btnRetry').addEventListener('click', askCurrent);
+$('btnAgain').addEventListener('click', function () { show('vSetup'); });
+
+function nextQuestion() {
+  stopRecording(true);
+  idx++;
+  if (idx >= list.length) {
+    $('doneText').textContent = list.length + '問中 ' + answered + '問に答えました。' +
+      (DATA.student ? '記録は先生に届いています。' : '');
+    show('vDone');
+  } else {
+    askCurrent();
+  }
+}
+
+/* --- 質問の読み上げ --- */
+$('btnSpeak').addEventListener('click', function () {
+  if (!('speechSynthesis' in window)) { alert('このブラウザは読み上げに対応していません。'); return; }
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(list[idx]);
+  u.lang = 'ja-JP'; u.rate = 0.95;
+  speechSynthesis.speak(u);
+});
+
+/* --- 録音・文字起こし・音量 --- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var recording = false, recognizer = null, finals = [], startAt = 0, tick = null;
+var audio = { ctx: null, stream: null, analyser: null, raf: null };
+var rec = { seconds: 0, voicedDb: [] };
+
+$('btnRec').addEventListener('click', function () {
+  if (recording) stopRecording(false); else startRecording();
+});
+
+function startRecording() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  recording = true;
+  finals = [];
+  rec.voicedDb = [];
+  $('txtAnswer').value = '';
+  $('txtAnswer').readOnly = true;
+  $('btnJudge').disabled = true;
+  $('btnRec').textContent = '■ 答えおわる';
+  $('btnRec').classList.add('on');
+  $('recHint').textContent = '話しています…終わったら「答えおわる」を押してください。';
+  startAt = Date.now();
+  tick = setInterval(function () {
+    var s = Math.floor((Date.now() - startAt) / 1000);
+    $('timer').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+  }, 250);
+
+  if (SR) {
+    recognizer = new SR();
+    recognizer.lang = 'ja-JP';
+    recognizer.continuous = true;
+    recognizer.interimResults = true;
+    recognizer.onresult = function (ev) {
+      var interim = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var r = ev.results[i];
+        if (r.isFinal) finals.push(r[0].transcript.trim());
+        else interim += r[0].transcript;
+      }
+      $('txtAnswer').value = finals.join('\n') + (interim ? '\n' + interim : '');
+    };
+    recognizer.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'audio-capture') {
+        stopRecording(true);
+        $('recHint').textContent = 'マイクが使えませんでした（' + ev.error + '）。アドレスバーの鍵マークからマイクを「許可」にして、ページを開き直してください。答えを文字で入力して練習することもできます。';
+      } else if (ev.error === 'network') {
+        $('recHint').textContent = '文字起こしのサービスにつながりませんでした（network）。ネットワークを確認するか、答えを文字で入力してください。';
+      }
+    };
+    // 無音が続くと自動で止まるので、録音中ならつなぎ直す
+    recognizer.onend = function () { if (recording) { try { recognizer.start(); } catch (e) {} } };
+    try { recognizer.start(); } catch (e) {}
+  }
+
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      if (!recording) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      audio.ctx = new Ctx();
+      audio.stream = stream;
+      audio.analyser = audio.ctx.createAnalyser();
+      audio.analyser.fftSize = 2048;
+      audio.ctx.createMediaStreamSource(stream).connect(audio.analyser);
+      var buf = new Float32Array(audio.analyser.fftSize);
+      (function loop() {
+        if (!recording) return;
+        audio.analyser.getFloatTimeDomainData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        var db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9);
+        if (db > -55) rec.voicedDb.push(db);  // 話しているときだけ集める
+        $('meterBar').style.width = Math.max(0, Math.min(100, (db + 60) * 2)) + '%';
+        audio.raf = requestAnimationFrame(loop);
+      })();
+    }).catch(function (err) {
+      // 音量が測れないだけなので録音は続ける。理由だけ表示する
+      if (recording && !SR) {
+        $('recHint').textContent = 'マイクが使えませんでした（' + (err && err.name) + '）。答えを文字で入力してください。';
+      } else if (recording) {
+        $('recHint').textContent = '声の大きさは測れませんでした（' + (err && err.name) + '）。文字起こしは続けています。';
+      }
+    });
+  }
+}
+
+function stopRecording(silent) {
+  if (!recording) return;
+  recording = false;
+  clearInterval(tick);
+  rec.seconds = (Date.now() - startAt) / 1000;
+  if (recognizer) { try { recognizer.stop(); } catch (e) {} recognizer = null; }
+  if (audio.raf) cancelAnimationFrame(audio.raf);
+  if (audio.stream) audio.stream.getTracks().forEach(function (t) { t.stop(); });
+  if (audio.ctx) { try { audio.ctx.close(); } catch (e) {} }
+  audio = { ctx: null, stream: null, analyser: null, raf: null };
+  $('meterBar').style.width = '0';
+  $('btnRec').textContent = '● 答えはじめる';
+  $('btnRec').classList.remove('on');
+  $('txtAnswer').readOnly = false;
+  if (!silent) {
+    $('recHint').textContent = '文字起こしを確認して、間違いがあれば直してから「判定する」を押してください。';
+    // 音声認識の最後の結果が少し遅れて届くことがあるので待ってから有効にする
+    setTimeout(function () { $('btnJudge').disabled = !$('txtAnswer').value.trim(); }, 700);
+  }
+}
+
+/* --- 判定と結果表示 --- */
+$('btnJudge').addEventListener('click', function () {
+  var text = $('txtAnswer').value.trim();
+  if (!text) return;
+  var vol = null;
+  if (rec.voicedDb.length > 20) {
+    var s = 0; rec.voicedDb.forEach(function (d) { s += d; });
+    vol = s / rec.voicedDb.length;
+  }
+  var r = analyzeAnswer({ text: text, seconds: rec.seconds, volumeDb: vol, question: list[idx] }, DATA);
+  answered++;
+  renderResult(text, r);
+
+  $('saveState').textContent = '';
+  if (DATA.student) {
+    $('saveState').textContent = '記録を保存しています…';
+    apiPost({
+      action: 'save',
+      record: {
+        id: STUDENT_ID, school: sel.school, kubun: sel.kubun, kei: sel.kei, question: list[idx],
+        transcript: text, seconds: Math.round(rec.seconds), cpm: r.cpm,
+        volumeDb: vol === null ? null : Math.round(vol), wordingIssues: r.wordingCount,
+        contentScore: r.contentScore, summary: r.summary
+      }
+    })
+      .then(function (x) { $('saveState').textContent = x && x.saved ? '記録を保存しました。' : '記録は保存されませんでした。'; })
+      .catch(function () { $('saveState').textContent = '記録の保存に失敗しました（練習は続けられます）。'; });
+  }
+});
+
+function renderResult(text, r) {
+  $('rProgress').textContent = (idx + 1) + ' / ' + list.length + ' 問目の結果';
+  $('rQuestion').textContent = list[idx];
+
+  var tiles = $('tiles'); tiles.innerHTML = '';
+  r.tiles.forEach(function (t) {
+    var d = el('div', 'tile ' + t.cls);
+    d.appendChild(el('div', 't', t.title));
+    d.appendChild(el('div', 'v', t.value));
+    d.appendChild(el('div', 'm', t.memo));
+    tiles.appendChild(d);
+  });
+
+  var w = $('fbWording'); w.innerHTML = '';
+  if (!r.wording.length) w.appendChild(el('li', 'okline', '気になる言い方はありませんでした。'));
+  r.wording.forEach(function (x) {
+    var li = el('li');
+    li.appendChild(el('div', 'k', x.kind + (x.count > 1 ? '（' + x.count + '回）' : '')));
+    var p = el('div');
+    p.appendChild(el('span', 'mark', x.word));
+    p.appendChild(document.createTextNode(' → ' + x.advice));
+    li.appendChild(p);
+    w.appendChild(li);
+  });
+
+  var c = $('fbContent'); c.innerHTML = '';
+  if (!r.content.length) c.appendChild(el('li', '', 'この質問には内容チェックの観点がありません。'));
+  r.content.forEach(function (x) {
+    var li = el('li', x.ok ? 'okline' : '');
+    li.appendChild(el('div', 'k', (x.ok ? '◯ ' : '△ ') + x.label));
+    li.appendChild(el('div', '', x.ok ? '入っています。' : x.advice));
+    c.appendChild(li);
+  });
+
+  $('rAnswer').textContent = text;
+  $('btnNext').textContent = idx + 1 >= list.length ? '練習をおわる' : '次の質問へ';
+  show('vResult');
+}
+</script>
+</body>
+</html>
